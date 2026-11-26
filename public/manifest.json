@@ -4,7 +4,7 @@
   "short_name": "Fuzzy Page",
   "version": "1.0.0",
   "description": "可穿透的黑白遮罩，用滑块调节透明度，页面仍可正常操作。",
-  "permissions": ["storage"],
+  "permissions": ["storage", "tabs"],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],

@@ -1,22 +1,22 @@
 import {
   DEFAULT_SETTINGS,
-  STORAGE_KEY_COLOR,
-  STORAGE_KEY_ENABLED,
-  STORAGE_KEY_OPACITY,
+  STORAGE_KEYS,
   VEIL_COLORS,
-  clampOpacity,
-  normalizeColor,
+  ensureDefaults,
+  resolveSettings,
   type FuzzySettings,
 } from '../shared/types'
 
 const OVERLAY_ID = '__fuzzy_page_overlay__'
+const hostname = location.hostname
 
 let settings: FuzzySettings = { ...DEFAULT_SETTINGS }
+let readToken = 0
 
 /**
- * A non-interactive veil above the document. Its color and opacity are
- * controlled from the popup; pointer-events:none keeps the page fully
- * clickable and scrollable underneath it.
+ * A non-interactive veil above the document. Its color and opacity come from
+ * the current site's own rule (or the global default); pointer-events:none
+ * keeps the page fully clickable and scrollable underneath it.
  */
 function ensureOverlay(): HTMLElement | null {
   const existing = document.getElementById(OVERLAY_ID)
@@ -53,36 +53,25 @@ function render(): void {
   overlay.style.opacity = active ? String(settings.opacity / 100) : '0'
 }
 
-function readStorage(): void {
-  chrome.storage.local.get(
-    [STORAGE_KEY_ENABLED, STORAGE_KEY_OPACITY, STORAGE_KEY_COLOR],
-    (result) => {
-      const storedEnabled = result[STORAGE_KEY_ENABLED]
-      settings = {
-        enabled: typeof storedEnabled === 'boolean' ? storedEnabled : DEFAULT_SETTINGS.enabled,
-        opacity: clampOpacity(result[STORAGE_KEY_OPACITY]),
-        color: normalizeColor(result[STORAGE_KEY_COLOR]),
-      }
-      render()
-    },
-  )
+function refresh(): void {
+  // Slider drags fire many storage writes; only the newest read may render.
+  const token = ++readToken
+  chrome.storage.local.get(STORAGE_KEYS, (result) => {
+    if (token !== readToken) return
+    settings = resolveSettings(result, hostname).settings
+    render()
+  })
 }
 
 function start(): void {
-  readStorage()
+  ensureDefaults(() => {
+    refresh()
 
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== 'local') return
-
-    const enabledChange = changes[STORAGE_KEY_ENABLED]
-    const opacityChange = changes[STORAGE_KEY_OPACITY]
-    const colorChange = changes[STORAGE_KEY_COLOR]
-    if (!enabledChange && !opacityChange && !colorChange) return
-
-    if (enabledChange) settings.enabled = Boolean(enabledChange.newValue)
-    if (opacityChange) settings.opacity = clampOpacity(opacityChange.newValue)
-    if (colorChange) settings.color = normalizeColor(colorChange.newValue)
-    render()
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local') return
+      if (!STORAGE_KEYS.some((key) => key in changes)) return
+      refresh()
+    })
   })
 }
 
