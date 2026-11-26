@@ -1,0 +1,25 @@
+{
+  "name": "fuzzy-page",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A Chrome extension that blurs any page with a single slider.",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/generate-icons.mjs && vite build && node scripts/build-scripts.mjs",
+    "typecheck": "vue-tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.8",
+    "@types/node": "^22.15.0",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "esbuild": "^0.28.2",
+    "typescript": "6.0.3",
+    "vite": "^8.3.8",
+    "vue-tsc": "^3.3.14"
+  }
+}
